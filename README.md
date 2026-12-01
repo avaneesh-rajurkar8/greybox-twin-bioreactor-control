@@ -2,7 +2,7 @@
 
 A fault-tolerant state-estimation and control framework for continuous perfusion bioreactors operating under simultaneous sensor drift, feed fouling, and stochastic process noise. This project bridges mechanistic chemical engineering, deep sequence modeling, and reinforcement learning—validated end-to-end in closed-loop MATLAB/Simulink co-simulation against classical PID and Extended Kalman Filter (EKF) baselines.
 
-> **Repository Scope:** This repository serves as a technical overview, methodology summary, and empirical results showcase. Source code, Simulink plant models, and trained weights are maintained privately pending manuscript preparation and are available upon request for academic or technical review.
+> **Repository Scope:** This repository serves as a technical overview, methodology summary, and empirical results showcase. Source code, Simulink plant models, and trained weights are maintained privately pending manuscript preparation.
 
 ---
 
