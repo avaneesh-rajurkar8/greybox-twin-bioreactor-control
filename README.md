@@ -2,7 +2,7 @@
 
 A fault-tolerant state-estimation and control framework for continuous perfusion bioreactors operating under simultaneous sensor drift, feed fouling, and stochastic process noise. This project bridges mechanistic chemical engineering, deep sequence modeling, and reinforcement learning—validated end-to-end in closed-loop MATLAB/Simulink co-simulation against classical PID and Extended Kalman Filter (EKF) baselines.
 
-> **Repository Scope:** This repository serves as a technical overview, methodology summary, and empirical results showcase. Source code, Simulink plant models, and trained weights are maintained privately pending manuscript preparation.
+> **Repository Scope:** This repository serves as a technical overview, methodology summary, and empirical results showcase. Source code, Simulink plant models, and trained weights are maintained privately pending manuscript preparation and are available upon request for academic or technical review.
 
 ---
 
@@ -29,7 +29,7 @@ The framework is structured as an integrated four-stage pipeline:
 
 ### 2. Dual-Head Digital Twin (PyTorch)
 * A causal convolutional-recurrent sequence architecture trained on sliding process windows to operate strictly in real time without future leakage.
-* **State Reconstruction Head:** Denoises and decouples true biological states (biomass $X$, substrate $S$, product $P$) from corrupted sensor readings.
+* **State Reconstruction Head:** Denoises and decouples true biological states (biomass *X*, substrate *S*, product *P*) from corrupted sensor readings.
 * **Fault Diagnosis Head:** Continuously estimates four simultaneous hardware and sensor drift rates, providing explicit fault awareness to downstream control.
 
 ### 3. Reinforcement Learning Controller (Stable-Baselines3 & Gymnasium)
@@ -37,20 +37,20 @@ The framework is structured as an integrated four-stage pipeline:
 * Balances sustained setpoint tracking against actuator smoothness (minimizing valve chatter/wear) and tiered biological safety boundaries to prevent washout and overflow.
 
 ### 4. Physics-Informed Grey-Box Co-Simulation (MATLAB Engine)
-* Connects the trained neural observer and PPO policy directly to the live Simulink plant for extended closed-loop campaigns (**1,455 hours per campaign**).
-* **Grey-Box Fusion:** Combines the neural digital twin's predictions with an adaptive mechanistic ODE observer and supervisory safety logic—preserving physical consistency under severe out-of-distribution drift.
+* Connects the trained neural observer and PPO policy directly to the live Simulink plant for closed-loop validation.
+* **Grey-Box Fusion:** Combines the neural digital twin's predictions with an adaptive mechanistic ODE observer and supervisory safety logic—preserving physical consistency across extended campaigns (**1,455 hours**, nearly **5×** the 300-hour training horizon) under severe out-of-distribution drift.
 
 ---
 
 ## Benchmarking & Validation Protocol
 
-To isolate the contribution of each architectural component and eliminate cherry-picking, all controllers were evaluated across **110 paired randomized seeds** (**160,050 simulated campaign hours per tier**) in live Simulink co-simulation against a $\pm 0.50\text{ g/L}$ product specification band:
+To isolate the contribution of each architectural component and eliminate cherry-picking, all controllers were evaluated across **110 paired randomized seeds** in live Simulink co-simulation against a ±0.50 g/L product specification band:
 
-1. **Tier 1 — Safety-PID (Raw):** Classical decentralized PID wrapped with a biological safety override *(standard unguarded PID fails via biomass overflow)*.
-2. **Tier 2 — Hybrid LSTM-PID:** Classical PID driven by denoised states from the neural digital twin, isolating the value of fault-tolerant state estimation.
-3. **Tier 3 — Pure Black-Box PPO:** End-to-end neural observer + PPO policy without mechanistic fusion, isolating the value of RL over classical PID.
-4. **Tier 4 — Grey-Box LSTM-PPO (Proposed):** Full architecture fusing the neural digital twin, adaptive mechanistic observer, and PPO policy.
-5. **Observer Parity Benchmark:** Direct head-to-head comparison of the Grey-Box Hybrid Twin against a sub-stepped Extended Kalman Filter (EKF) across all 110 paired seeds.
+1. **Tier 1 — Safety-PID (Raw):** Classical decentralized PID wrapped with a biological safety override, evaluated over extended **1,455-hour campaigns** (160,050 simulated hours). *(Standard unguarded PID fails via biomass overflow.)*
+2. **Tier 2 — Hybrid LSTM-PID:** Classical PID driven by denoised states from the neural digital twin, evaluated over **1,455-hour campaigns** (160,050 hours) to isolate the value of fault-tolerant state estimation.
+3. **Tier 3 — Pure Black-Box PPO:** End-to-end neural observer + PPO policy without mechanistic fusion, evaluated strictly over the **300-hour nominal horizon** (**285 active control hours** post-warmup; 33,000 total hours across 110 seeds).
+4. **Tier 4 — Grey-Box LSTM-PPO (Proposed):** Full architecture fusing the neural digital twin, adaptive mechanistic observer, and PPO policy, stress-tested over extended **1,455-hour campaigns** (160,050 hours—~5× longer active control than Tier 3).
+5. **Observer Parity Benchmark:** Direct head-to-head comparison of the Grey-Box Hybrid Twin against a sub-stepped Extended Kalman Filter (EKF) across all 110 paired extended campaigns.
 
 ---
 
@@ -59,69 +59,66 @@ To isolate the contribution of each architectural component and eliminate cherry
 ### 1. Dual-Head Digital Twin Validation (LSTM Observer)
 Evaluated on **286,000 unseen validation windows** from held-out batches under simultaneous process noise, sensor drift, and feed fouling:
 
-| Predicted Target | $R^2$ | MAE | RMSE |
+| Predicted Target | *R*<sup>2</sup> | MAE | RMSE |
 | :--- | :---: | :---: | :---: |
-| **Biomass Concentration ($X$)** | 0.9993 | 0.2657 g/L | 0.3797 g/L |
-| **Substrate Concentration ($S$)** | 0.9997 | 0.0288 g/L | 0.0460 g/L |
-| **Product Concentration ($P$)** | 0.9984 | 0.1274 g/L | 0.1910 g/L |
+| **Biomass Concentration (*X*)** | 0.9993 | 0.2657 g/L | 0.3797 g/L |
+| **Substrate Concentration (*S*)** | 0.9997 | 0.0288 g/L | 0.0460 g/L |
+| **Product Concentration (*P*)** | 0.9984 | 0.1274 g/L | 0.1910 g/L |
 | **Hardware & Sensor Faults (4 Drift Rates)** | — | 0.000402 | 0.000448 |
 
-* **Key Takeaway:** The causal Conv1D-LSTM achieves $R^2 > 0.998$ across every biological state while simultaneously regressing all four underlying hardware/sensor drift rates to sub-$5 \times 10^{-4}$ MAE, separating physical biological dynamics from sensor corruption in real time.
+* **Key Takeaway:** The causal Conv1D-LSTM achieves *R*<sup>2</sup> > 0.998 across every biological state while simultaneously regressing all four underlying hardware/sensor drift rates to below 5 × 10<sup>−4</sup> MAE, separating physical biological dynamics from sensor corruption in real time.
 
 ---
 
-### 2. Observer Parity: Grey-Box Hybrid Twin vs. Traditional EKF ($N = 110$ Paired Seeds)
+### 2. Observer Parity: Grey-Box Hybrid Twin vs. Traditional EKF (*N* = 110 Paired Seeds)
 
 | Metric | Traditional EKF (Sub-Stepped) | Grey-Box Hybrid Twin (Proposed) | Improvement |
 | :--- | :---: | :---: | :---: |
-| **Product ($P$) Estimation MAE** | 0.626 g/L | **0.097 g/L** | **-84.5%** |
+| **Product (*P*) Estimation MAE** | 0.626 g/L | **0.097 g/L** | **−84.5%** |
 | **Head-to-Head Seed Win Rate** | 10 / 110 (9.1%) | **100 / 110 (90.9%)** | — |
-| **Paired Statistical Significance** | — | **$p = 2.66 \times 10^{-21}$** | Highly Significant |
+| **Paired Statistical Significance** | — | ***p* = 2.66 × 10<sup>−21</sup>** | Highly Significant |
 
 * **Key Takeaway:** Traditional EKF estimates diverge when unmodeled feed fouling violates nominal plant assumptions. Fusing the neural digital twin with an adaptive mechanistic observer cuts product estimation error by **84.5%** and outperforms the EKF on **100 of 110** paired campaigns.
 
 
 ---
 
-### 3. Closed-Loop Control & Six Sigma Capability Benchmark ($N = 110$ Paired Seeds)
-*Evaluated across 1,455-hour extended Simulink campaigns with dynamic product setpoint steps and a $\pm 0.50\text{ g/L}$ specification tolerance.*
+### 3. Closed-Loop Control & Six Sigma Capability Benchmark (*N* = 110 Paired Seeds)
+*Evaluated against dynamic product setpoint steps and a ±0.50 g/L specification tolerance.*
 
-| Metric | 1. Safety-PID (Raw) | 2. Hybrid LSTM-PID | 3. Pure Black-Box PPO | 4. Grey-Box LSTM-PPO |
+| Metric | 1. Safety-PID (Raw) | 2. Hybrid LSTM-PID | 3. Pure Black-Box PPO* | 4. Grey-Box LSTM-PPO |
 | :--- | :---: | :---: | :---: | :---: |
+| **Test Horizon (Active Control)** | 1,455 h (1,440 h) | 1,455 h (1,440 h) | **300 h (285 h)** | **1,455 h (1,440 h)** |
 | **Campaign Survival** | 100.0% (110/110) | 100.0% (110/110) | 100.0% (110/110) | **100.0% (110/110)** |
-| **Overall Campaign MAE** | $0.582 \pm 0.308$ g/L | $0.347 \pm 0.122$ g/L | $0.619 \pm 0.126$ g/L | **$0.218 \pm 0.102$ g/L** |
-| **Steady-State MAE** | $0.473 \pm 0.330$ g/L | $0.222 \pm 0.136$ g/L | $0.193 \pm 0.124$ g/L | **$0.121 \pm 0.104$ g/L** |
-| **Within-Campaign $C_{pk}$** | $0.54 \pm 0.67$ | $1.07 \pm 0.56$ | $1.44 \pm 1.06$ | **$4.63 \pm 1.59$** |
-| **Process Sigma (Capped $\le 6\sigma$)** | $2.98\sigma \pm 1.66\sigma$ | $4.49\sigma \pm 1.39\sigma$ | $4.63\sigma \pm 1.45\sigma$ | **$5.81\sigma \pm 0.77\sigma$** |
-| **Inter-Campaign $P_{pk}$ (Sigma)** | $0.03$ ($1.58\sigma$) | $0.68$ ($3.53\sigma$) | $0.83$ ($3.98\sigma$) | **$1.22$ ($5.16\sigma$)** |
+| **Overall Campaign MAE** | 0.582 ± 0.308 g/L | 0.347 ± 0.122 g/L | 0.619 ± 0.126 g/L | **0.218 ± 0.102 g/L** |
+| **Steady-State MAE** | 0.473 ± 0.330 g/L | 0.222 ± 0.136 g/L | 0.193 ± 0.124 g/L | **0.121 ± 0.104 g/L** |
+| **Within-Campaign *C*<sub>pk</sub>** | 0.54 ± 0.67 | 1.07 ± 0.56 | 1.44 ± 1.06 | **4.63 ± 1.59** |
+| **Process Sigma (Capped ≤ 6σ)** | 2.98σ ± 1.66σ | 4.49σ ± 1.39σ | 4.63σ ± 1.45σ | **5.81σ ± 0.77σ** |
+| **Inter-Campaign *P*<sub>pk</sub> (Sigma)** | 0.03 (1.58σ) | 0.68 (3.53σ) | 0.83 (3.98σ) | **1.22 (5.16σ)** |
 | **In-Spec Compliance** | 59.1% (65/110) | 96.4% (106/110) | 97.3% (107/110) | **99.1% (109/110)** |
-| **Dilution Valve Wear ($TV_D$)** | $0.519 \pm 0.458\text{ h}^{-1}$ | $0.553 \pm 0.279\text{ h}^{-1}$ | $0.087 \pm 0.016\text{ h}^{-1}$ | **$0.084 \pm 0.039\text{ h}^{-1}$** |
+| **Dilution Valve Wear (*TV*<sub>D</sub>)** | 0.519 ± 0.458 h<sup>−1</sup> | 0.553 ± 0.279 h<sup>−1</sup> | 0.087 ± 0.016 h<sup>−1</sup> | **0.084 ± 0.039 h<sup>−1</sup>** |
+
+*\*Note on Tier 3 Horizon: Pure Black-Box PPO was tested solely on the 300-hour nominal horizon (285 active control hours post-warmup), whereas Tiers 1, 2, and 4 were stress-tested over 1,455-hour extended campaigns (~5× longer active control and accumulated drift). Because of the shorter window, Tier 3's overall campaign MAE carries a higher share of initial transient step-response error, while its cumulative valve wear (TV<sub>D</sub>) is accumulated over only 285 active hours.*
 
 #### Key PPO & Control Insights
-* **Why Pure Black-Box PPO Alone Isn't Enough:** Pure Black-Box PPO already beats Hybrid LSTM-PID in steady-state MAE ($0.193$ vs. $0.222\text{ g/L}$), capability ($C_{pk}$ $1.44$ vs. $1.07$), and cuts actuator chatter by **~84%**. However, under severe transient drift, ungrounded neural estimates inflate its overall campaign MAE ($0.619\text{ g/L}$).
-* **The Grey-Box Breakthrough:** Fusing the neural observer with the adaptive mechanistic model cuts PPO's overall campaign MAE by **~65%** ($0.619 \rightarrow 0.218\text{ g/L}$), slashes steady-state MAE by **37.5%** ($0.193 \rightarrow 0.121\text{ g/L}$), more than **triples** within-campaign $C_{pk}$ ($1.44 \rightarrow 4.63$), and lifts inter-campaign $P_{pk}$ from $0.83$ ($3.98\sigma$) to **$1.22$ ($5.16\sigma$)**.
-* **Actuator Longevity & Safety:** Both PPO architectures eliminate high-frequency PID valve chatter, reducing dilution valve total variation ($TV_D$) by **~84–85%** relative to PID baselines while maintaining **100% survival** across all 110 extended campaigns with zero washout or overflow failures.
+* **Short-Horizon Black-Box Baseline:** Over the 300-hour (285 active-hour) horizon, Pure Black-Box PPO reaches a steady-state MAE of 0.193 g/L and 97.3% in-spec compliance, demonstrating the value of learned continuous policies over PID.
+* **Extended-Horizon Grey-Box Breakthrough:** Even when pushed to **~5× the active operating duration** (1,455 hours) with far greater accumulated sensor drift and feed fouling, **Grey-Box LSTM-PPO** still cuts steady-state MAE by **37.5%** relative to Black-Box PPO (0.193 → 0.121 g/L), more than **triples** within-campaign *C*<sub>pk</sub> (1.44 → 4.63), lifts inter-campaign *P*<sub>pk</sub> from 0.83 (3.98σ) to **1.22 (5.16σ)**, and achieves **99.1%** in-spec compliance.
+* **Actuator Longevity & Safety:** Grey-Box LSTM-PPO eliminates high-frequency PID valve chatter, reducing dilution valve total variation (*TV*<sub>D</sub>) by **~84–85%** relative to 1,455-hour PID baselines—and even recording slightly *lower* cumulative wear over 1,440 active hours (0.084 h<sup>−1</sup>) than Pure Black-Box PPO accumulated over just 285 active hours (0.087 h<sup>−1</sup>)—with **100% survival** and zero washout or overflow failures across all 110 seeds.
 
 
 ---
 
-### 4. Statistical Ablation Summary ($N = 110$ Paired Tests)
+### 4. Statistical Ablation Summary (*N* = 110 Paired Tests)
 
 | Ablation Comparison | Isolated Contribution | Steady-State MAE Change | Additional Impact | Statistical Significance |
 | :--- | :--- | :---: | :--- | :---: |
-| **Hybrid LSTM-PID vs. Safety-PID** | Neural State Estimation | **~-53%** | In-spec compliance $59.1\% \rightarrow 96.4\%$ | — |
-| **Grey-Box PPO vs. Hybrid LSTM-PID** | RL Policy Optimization | **-45.7%** | ~85% lower dilution valve wear | $t = -8.66,\; p = 4.71 \times 10^{-14}$ |
-| **Grey-Box PPO vs. Black-Box PPO** | Mechanistic Physics Fusion | **-37.5%** | ~65% lower overall campaign MAE; $3.2\times$ higher $C_{pk}$ | $t = -5.80,\; p = 6.52 \times 10^{-8}$ |
-| **Grey-Box PPO vs. Safety-PID** | Full Proposed Framework | **-74.4%** | ~84% lower valve wear; $5.81\sigma$ process capability | $t = -10.88,\; p = 4.15 \times 10^{-19}$ |
-| **Grey-Box Twin vs. Traditional EKF** | Hybrid State Observer | **-84.5%** *(Est. MAE)* | Wins 100 / 110 paired campaigns | $p = 2.66 \times 10^{-21}$ |
+| **Hybrid LSTM-PID vs. Safety-PID** *(1,455 h)* | Neural State Estimation | **~−53%** | In-spec compliance 59.1% → 96.4% | — |
+| **Grey-Box PPO vs. Hybrid LSTM-PID** *(1,455 h)* | RL Policy Optimization | **−45.7%** | ~85% lower dilution valve wear | *t* = −8.66, *p* = 4.71 × 10<sup>−14</sup> |
+| **Grey-Box PPO (1,455 h) vs. Black-Box PPO (300 h / 285 h active)** | Mechanistic Physics Fusion + Long-Horizon Generalization | **−37.5%** | 3.2× higher *C*<sub>pk</sub>; lower cumulative *TV*<sub>D</sub> over ~5× duration | *t* = −5.80, *p* = 6.52 × 10<sup>−8</sup> |
+| **Grey-Box PPO vs. Safety-PID** *(1,455 h)* | Full Proposed Framework | **−74.4%** | ~84% lower valve wear; 5.81σ process capability | *t* = −10.88, *p* = 4.15 × 10<sup>−19</sup> |
+| **Grey-Box Twin vs. Traditional EKF** *(1,455 h)* | Hybrid State Observer | **−84.5%** *(Est. MAE)* | Wins 100 / 110 paired campaigns | *p* = 2.66 × 10<sup>−21</sup> |
 
 ---
-
-## Technical Stack
-
-* **Process Modeling & Co-Simulation:** MATLAB, Simulink, Parallel Computing Toolbox (`parsim`), MATLAB Engine API for Python
-* **Deep Learning & RL:** Python, PyTorch (CUDA), Stable-Baselines3 (PPO), Gymnasium
-* **Data & Statistical Analysis:** NumPy, SciPy, Pandas, Scikit-Learn, Matplotlib, Seaborn, Apache Parquet
 
 ## Technical Stack
 
